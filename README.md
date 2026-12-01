@@ -75,9 +75,16 @@ The recommendation parameters include:
 - Best Travel Season
 - Traveller Type
 
-The Streamlit application filters destinations using the selected preferences and ranks matching results according to the dataset's `Rating` column.
+The live recommender retains these filters as hard constraints and adds four complementary signals:
 
-The notebook also contains a separate content-similarity prototype implemented using `CountVectorizer` and cosine similarity. This prototype is not selectable as a recommendation mode in the Streamlit application.
+1. **Content-based filtering:** `CountVectorizer` represents available descriptive destination fields and cosine similarity compares a selected destination or preference query.
+2. **KNN retrieval:** Scikit-learn `NearestNeighbors` uses median-imputed, standardized numeric travel attributes and one-hot encoded categorical attributes. The selected destination is excluded from its own results.
+3. **K-Means discovery groups:** Scikit-learn `KMeans` groups destinations from the same preprocessed features. The cluster count is selected by the best valid silhouette score among 2–6 clusters. Cluster summaries show the dataset's actual category values and numeric feature means; clusters are for exploration, not a claim of improved prediction accuracy.
+4. **Hybrid ranking:** component signals are bounded to 0–1 before combination. With a selected seed, weights are 0.30 content similarity, 0.30 KNN proximity, 0.25 normalized rating, and 0.15 same-cluster membership. Without a seed, content preference similarity and rating receive weights of 0.55 and 0.45; rating alone is used if no text preference is available. The selected sidebar filters always apply first.
+
+The notebook's original `CountVectorizer` and cosine-similarity prototype is preserved and its approach is now integrated into the live application. Dataset cleaning, preprocessing, model fitting, retrieval, clustering, and ranking are implemented in `preprocessing.py` and `recommender.py`. The fitted app model is cached between Streamlit interactions.
+
+**Dataset limitation:** the checked-in CSV has 1,000 source rows but only 8 distinct `Destination_Name` values. Rows repeat those names with differing attributes. Models use one highest-rated available row per destination name and recommendations remove duplicate names; the system does not fabricate additional destinations.
 
 ### 5. Google Maps Integration
 
@@ -138,7 +145,7 @@ The Dataset section allows users to inspect the tourism dataset without intentio
 
 ## Dataset
 
-The project uses a custom Indian Tourism Dataset containing approximately **1,000 tourist destinations** across India.
+The checked-in tourism CSV contains **1,000 source records** across **8 distinct destination names**. Repeated names describe different records in the source; the recommender preserves the CSV and deduplicates by name for model fitting and recommendations.
 
 ### Dataset Features
 
@@ -152,7 +159,7 @@ The project uses a custom Indian Tourism Dataset containing approximately **1,00
 - Best Season
 - Suitable For
 - Adventure Level
-- Popularity
+- Number of Reviews
 - Food Cost Per Day (INR)
 - Shopping Score
 - Accessibility
@@ -190,6 +197,10 @@ The dataset is cleaned, preprocessed, and explored through data analysis and fea
 
 - Google Maps links for viewing destination locations
 
+### Hybrid recommender dependencies
+
+- Scikit-learn (`scikit-learn>=1.2`) for preprocessing, `NearestNeighbors`, `KMeans`, silhouette selection, `CountVectorizer`, and cosine similarity.
+
 ---
 
 ## Project Workflow
@@ -210,10 +221,10 @@ Feature Engineering
 Data Visualization
         |
         v
-Preference-Based Recommendation System
+Hybrid Content, KNN, and K-Means Recommendation System
         |
         v
-Destination Filtering and Rating-Based Ranking
+Preference Filtering and Calibrated Hybrid Ranking
         |
         v
 Google Maps Location Links
@@ -229,7 +240,7 @@ Personalized Tourist Destination Discovery
 
 ## Recommendation System
 
-The project implements a preference-based recommendation system that suggests destinations according to user selections.
+The project implements a preference-filtered hybrid recommendation system. A user can optionally select a seed destination on the Recommender page to retrieve similar destinations; the seed itself is excluded.
 
 ### Recommendation Process
 
@@ -238,10 +249,10 @@ The project implements a preference-based recommendation system that suggests de
 3. Feature Engineering
 4. Exploratory Data Analysis
 5. User Preference Selection
-6. Filtering Destinations by Selected Preferences
-7. Ranking Matching Destinations by Rating
-8. Displaying Recommended Destinations
-9. Providing Google Maps Links for Destination Locations
+6. Filtering destinations by selected preferences
+7. Retrieve content similarities, KNN neighbours, and K-Means groups
+8. Normalize available signals and rank unique matching destinations
+9. Display destination details and Google Maps links
 
 ### Recommendation Parameters
 
@@ -252,9 +263,17 @@ The recommendation process considers:
 - Best Travel Season
 - Traveller Type
 
-The system returns matching destinations ranked using the dataset's `Rating` column.
+The recommender returns no more unique destinations than are present in the filtered dataset. Missing features are imputed during model preparation, and model errors are shown in the app rather than hidden.
 
-The notebook contains an additional content-similarity prototype using `CountVectorizer` and cosine similarity. This prototype is separate from the preference-based recommender currently available in the Streamlit application.
+### Tests
+
+Run the focused recommender and preprocessing tests from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover fitted KNN/K-Means/content models, seed exclusion, duplicate removal, hybrid score bounds and ordering, budget/season/traveller filters, empty results, destination lookup, missing values, and invalid datasets.
 
 ---
 
@@ -277,7 +296,7 @@ The notebook contains an additional content-similarity prototype using `CountVec
 ![Dataset Page](images/dataset.jpeg)
 
 ### Analytics page
-![Analytics Page](images/analytics.jpeg)
+![Analytics page](images/analytics.jpg)
 
 ### Destination Search
 
@@ -334,9 +353,14 @@ Open this URL in your web browser to use the application locally.
 Tourist-Destination-Recommendation-System/
 |
 ├── app.py
+├── preprocessing.py
+├── recommender.py
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
+├── Indian_Tourism_Dataset_1000.csv
+├── tests/
+|   └── test_recommender.py
 |
 ├── data/
 |   └── Indian_Tourism_Dataset_1000.csv
@@ -346,12 +370,25 @@ Tourist-Destination-Recommendation-System/
 |
 └── images/
     ├── home.jpeg
-    ├── destinationsearch.jpeg
+    ├── search.jpeg
     ├── recommendation.jpeg
-    └── visualanalytics.jpeg
+    └── analytics.jpg
 ```
 
-The actual folder and image filenames should match those present in the GitHub repository.
+`app.py` loads the root CSV; the copy in `data/` is retained. The notebooks and existing image assets are retained as well.
+
+## Files changed for the hybrid recommender
+
+- `app.py` — cached model access and existing Recommender/Models page integration; existing navigation, filters, search, favourites, and analytics remain available.
+- `preprocessing.py` — dataset cleaning, dynamic feature selection, imputation, scaling, and categorical encoding.
+- `recommender.py` — fitted content similarity, nearest-neighbour retrieval, silhouette-selected K-Means, filters, and calibrated hybrid ranking.
+- `tests/test_recommender.py` — focused model, filtering, preprocessing, and edge-case tests.
+- `requirements.txt` — adds the Scikit-learn dependency.
+- `README.md` — documents algorithms, known dataset limitations, test results, and run commands.
+
+## Validation
+
+Focused tests were run with `python -m unittest discover -s tests -v` (**11 tests passed**). The suite covers actual dataset model fitting, KNN/cluster/content outputs, duplicate and seed exclusion, filters, missing values, invalid inputs, insufficient matches, all existing app pages, search, and saving/viewing a favorite.
 
 ---
 

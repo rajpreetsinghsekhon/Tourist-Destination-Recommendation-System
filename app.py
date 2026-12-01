@@ -4,11 +4,16 @@ import numpy as np
 import json
 import os
 from urllib.parse import quote_plus
+from recommender import HybridRecommender
 
 st.set_page_config(
     page_title='Tourist Destination Recommendation System',
     layout='wide'
 )
+
+appearance = "Light"
+plotly_template = "plotly_white"
+plotly_grid = "#e9eef3"
 
 
 @st.cache_data
@@ -40,6 +45,11 @@ def load_data(path="Indian_Tourism_Dataset_1000.csv"):
 @st.cache_data
 def load_dataset_records(path="Indian_Tourism_Dataset_1000.csv"):
     return pd.read_csv(path)
+
+
+@st.cache_resource(show_spinner="Preparing destination recommendation models...")
+def load_recommender_model(path, modified_time):
+    return HybridRecommender(pd.read_csv(path))
 
 
 # Load dataset (cached)
@@ -265,6 +275,121 @@ st.markdown('''
         border-radius: 0.7rem;
         overflow: hidden;
     }
+</style>
+''', unsafe_allow_html=True)
+
+st.markdown(f'''
+<style>
+    /* Theme-aware overrides keep the dashboard readable in Streamlit light and dark modes. */
+    :root {{
+        color-scheme: {'dark' if appearance == 'Dark' else 'light' if appearance == 'Light' else 'light dark'};
+    }}
+    .stApp {{
+        background: var(--theme-bg) !important;
+        color: var(--theme-text) !important;
+    }}
+    [data-testid="stHeader"] {{
+        background: var(--theme-header) !important;
+    }}
+    [data-testid="stSidebar"] {{
+        background: var(--theme-sidebar) !important;
+        border-right: 1px solid var(--theme-border) !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stCheckbox"] label,
+    [data-testid="stRadio"] label,
+    [data-testid="stSlider"] label,
+    h1, h2, h3, h4, h5, h6,
+    p, span {{
+        color: var(--theme-text) !important;
+    }}
+    [data-testid="stMetric"],
+    [data-testid="stVerticalBlockBorderWrapper"],
+    div[class*="st-key-recommender-destination-card-"],
+    div[class*="st-key-search-destination-card"],
+    div[class*="st-key-home-exploration-card-"] {{
+        background: var(--theme-card) !important;
+        border-color: var(--theme-border) !important;
+        box-shadow: var(--theme-shadow) !important;
+    }}
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricValue"] div {{
+        color: var(--theme-text) !important;
+    }}
+    [data-testid="stTextInput"] input,
+    [data-testid="stTextArea"] textarea,
+    [data-testid="stNumberInput"] input,
+    [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"] {{
+        background: var(--theme-input) !important;
+        color: var(--theme-text) !important;
+        -webkit-text-fill-color: var(--theme-text) !important;
+        border-color: var(--theme-border) !important;
+    }}
+    [role="listbox"],
+    [role="option"] {{
+        background: var(--theme-input) !important;
+        color: var(--theme-text) !important;
+    }}
+    [role="option"]:hover,
+    [role="option"][aria-selected="true"] {{
+        background: var(--theme-hover) !important;
+        color: var(--theme-text) !important;
+    }}
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {{
+        background: var(--theme-card) !important;
+        border: 1px solid var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }}
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {{
+        background: var(--theme-hover) !important;
+        border-color: var(--theme-accent) !important;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+        background: var(--theme-selected) !important;
+        color: var(--theme-accent-text) !important;
+    }}
+    [data-testid="stDataFrame"] {{
+        border: 1px solid var(--theme-border) !important;
+    }}
+
+    .stApp {{
+        --theme-bg: {'#f8fafc' if appearance != 'Dark' else '#0e141b'};
+        --theme-sidebar: {'#f1f4f7' if appearance != 'Dark' else '#151d26'};
+        --theme-header: {'rgba(248, 250, 252, 0.92)' if appearance != 'Dark' else 'rgba(14, 20, 27, 0.92)'};
+        --theme-card: {'#ffffff' if appearance != 'Dark' else '#19232e'};
+        --theme-input: {'#ffffff' if appearance != 'Dark' else '#202b37'};
+        --theme-hover: {'#eaf2f7' if appearance != 'Dark' else '#293746'};
+        --theme-selected: {'#e3edf4' if appearance != 'Dark' else '#243d4d'};
+        --theme-text: {'#1f2937' if appearance != 'Dark' else '#e5edf5'};
+        --theme-accent-text: {'#17445b' if appearance != 'Dark' else '#91c7df'};
+        --theme-accent: {'#3b82a0' if appearance != 'Dark' else '#63add0'};
+        --theme-border: {'#cbd5df' if appearance != 'Dark' else '#354454'};
+        --theme-shadow: {'0 2px 5px rgba(23, 37, 54, 0.08)' if appearance != 'Dark' else '0 2px 8px rgba(0, 0, 0, 0.28)'};
+    }}
+    {'''
+    @media (prefers-color-scheme: dark) {
+        .stApp {
+            --theme-bg: #0e141b;
+            --theme-sidebar: #151d26;
+            --theme-header: rgba(14, 20, 27, 0.92);
+            --theme-card: #19232e;
+            --theme-input: #202b37;
+            --theme-hover: #293746;
+            --theme-selected: #243d4d;
+            --theme-text: #e5edf5;
+            --theme-accent-text: #91c7df;
+            --theme-accent: #63add0;
+            --theme-border: #354454;
+            --theme-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+        }
+    }
+    ''' if appearance == 'System' else ''}
 </style>
 ''', unsafe_allow_html=True)
 
@@ -496,8 +621,8 @@ def show_recommended_months_plotly(df):
 
 st.sidebar.markdown(
     '<div style="padding: 0.5rem 0 1.1rem;">'
-    '<div style="font-size: 0.76rem; letter-spacing: .12em; text-transform: uppercase; color: #718096;">'
-    'INDIA · TRAVEL</div><div style="font-size: 1.18rem; font-weight: 700; color: #172536; margin-top: .28rem;">'
+    '<div style="font-size: 0.76rem; letter-spacing: .12em; text-transform: uppercase; color: var(--theme-accent);">'
+    'INDIA · TRAVEL</div><div style="font-size: 1.18rem; font-weight: 700; color: var(--theme-text); margin-top: .28rem;">'
     'Indian Tourism Explorer</div></div>',
     unsafe_allow_html=True
 )
@@ -522,7 +647,11 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("**Recommendation filters**")
 budget_opt = df['Budget_Category'].dropna().unique().tolist() if 'Budget_Category' in df.columns else []
 category_opt = df['Category'].dropna().unique().tolist() if 'Category' in df.columns else []
-season_opt = df['Best_Season'].dropna().unique().tolist() if 'Best_Season' in df.columns else []
+season_opt = []
+for season_column in ('Best_Season', 'Avoid_Season'):
+    if season_column in df.columns:
+        season_opt.extend(df[season_column].dropna().unique().tolist())
+season_opt = list(dict.fromkeys(season_opt))
 
 budget_choice = st.sidebar.selectbox('Budget category', ['Any'] + budget_opt, key='sidebar_budget')
 category_choice = st.sidebar.selectbox('Destination category', ['Any'] + category_opt, key='sidebar_category')
@@ -546,7 +675,7 @@ if page == "Home":
     state_count = normalize_state_names(df['State']).nunique() if 'State' in df.columns else 0
     average_rating = df['Rating'].mean() if 'Rating' in df.columns else None
     metric_cols = st.columns(3)
-    metric_cols[0].metric("Destinations", f"{len(df):,}")
+    metric_cols[0].metric("Source records", f"{len(df):,}")
     metric_cols[1].metric("States & territories", f"{state_count:,}")
     if average_rating is not None:
         metric_cols[2].metric("Average tourism rating", f"{average_rating:.2f}")
@@ -555,7 +684,7 @@ if page == "Home":
     col1, col2, col3 = st.columns(3)
     with col1, st.container(border=True, key="home-exploration-card-recommendations"):
         st.subheader("Recommendations")
-        st.write("Filter destinations by budget, category, season, and traveller type. Results are ranked by their dataset rating.")
+        st.write("Filter by budget, category, season, and traveller type. Optionally select a seed destination to find similar places.")
     with col2, st.container(border=True, key="home-exploration-card-analytics"):
         st.subheader("Tourism analytics")
         st.write("Explore state ratings, traveller suitability, destination ratings, budget, and recommended travel months.")
@@ -588,65 +717,74 @@ elif page == "Search":
     if search_submitted:
         destination_query = destination_search.strip()
         if not destination_query:
+            st.session_state.pop('search_result_name', None)
             st.warning("Please enter a destination name to search.")
         else:
             destination_data = data_source[
                 data_source['Destination_Name'].str.strip().str.casefold() == destination_query.casefold()
             ]
             if len(destination_data) > 0:
-                st.success("Destination found.")
                 row = destination_data.iloc[0]
-                # store selected destination name in session_state for analytics tab
+                st.session_state['search_result_name'] = row['Destination_Name']
                 st.session_state['selected_destination_name'] = row['Destination_Name']
-
-                with st.container(key="search-destination-card"):
-                    st.subheader(f"{row['Destination_Name']}")
-                    st.caption(" · ".join(str(value) for value in [row.get('City'), row.get('State')] if pd.notna(value)))
-                    st.link_button("Open in Google Maps", google_maps_url(row))
-                    col1, col2, col3, col4 = st.columns(4)
-                    with col1:
-                        st.metric("Tourism rating", f"{row.get('Rating','N/A')}")
-                    with col2:
-                        if 'Budget_Per_Person_INR' in data_source.columns and pd.notna(row.get('Budget_Per_Person_INR')):
-                            st.metric("Budget per person", f"₹{row.get('Budget_Per_Person_INR'):,}")
-                        else:
-                            st.metric("Budget category", row.get('Budget_Category','N/A'))
-                    with col3:
-                        if 'Adventure_Level' in data_source.columns and pd.notna(row.get('Adventure_Level')):
-                            st.metric("Adventure level", row.get('Adventure_Level'))
-                    with col4:
-                        if 'Safety_Score' in data_source.columns and pd.notna(row.get('Safety_Score')):
-                            st.metric("Safety score", row.get('Safety_Score'))
-
-                    st.markdown("**Destination details**")
-                    detail_cols = st.columns(2)
-                    with detail_cols[0]:
-                        st.write("**Category** ·", row.get('Category', '—'))
-                        st.write("**Best season** ·", row.get('Best_Season', '—'))
-                        st.write("**Suitable for** ·", row.get('Suitable_For', '—'))
-                    with detail_cols[1]:
-                        if 'Food_Cost_Per_Day_INR' in data_source.columns and pd.notna(row.get('Food_Cost_Per_Day_INR')):
-                            st.write("**Food cost per day** ·", f"₹{row.get('Food_Cost_Per_Day_INR'):,}")
-                        if 'Shopping_Score' in data_source.columns and pd.notna(row.get('Shopping_Score')):
-                            st.write("**Shopping score** ·", row.get('Shopping_Score'))
-                    if pd.notna(row.get('Description')):
-                        st.write(row.get('Description'))
-
-                    if st.button('Save to Favorites', key='search_save_favorite'):
-                        fav = st.session_state.get('favorites', [])
-                        if row['Destination_Name'] not in fav:
-                            fav.append(row['Destination_Name'])
-                            st.session_state['favorites'] = fav
-                            st.success('Saved to favorites')
-                        else:
-                            st.info('Already in favorites')
-
             else:
+                st.session_state.pop('search_result_name', None)
                 with st.container(key="destination-search-not-found"):
                     st.warning(
                         f'Destination Not Found: “{destination_query}” is not available '
                         "in our current dataset. Please check the spelling or try another destination."
                     )
+
+    selected_search_name = st.session_state.get('search_result_name')
+    if selected_search_name:
+        destination_data = data_source[
+            data_source['Destination_Name'].str.strip().str.casefold()
+            == str(selected_search_name).strip().casefold()
+        ]
+        if not destination_data.empty:
+            st.success("Destination found.")
+            row = destination_data.iloc[0]
+            with st.container(key="search-destination-card"):
+                st.subheader(f"{row['Destination_Name']}")
+                st.caption(" · ".join(str(value) for value in [row.get('City'), row.get('State')] if pd.notna(value)))
+                st.link_button("Open in Google Maps", google_maps_url(row))
+                col1, col2, col3, col4 = st.columns(4)
+                with col1:
+                    st.metric("Tourism rating", f"{row.get('Rating','N/A')}")
+                with col2:
+                    if 'Budget_Per_Person_INR' in data_source.columns and pd.notna(row.get('Budget_Per_Person_INR')):
+                        st.metric("Budget per person", f"₹{row.get('Budget_Per_Person_INR'):,}")
+                    else:
+                        st.metric("Budget category", row.get('Budget_Category','N/A'))
+                with col3:
+                    if 'Adventure_Level' in data_source.columns and pd.notna(row.get('Adventure_Level')):
+                        st.metric("Adventure level", row.get('Adventure_Level'))
+                with col4:
+                    if 'Safety_Score' in data_source.columns and pd.notna(row.get('Safety_Score')):
+                        st.metric("Safety score", row.get('Safety_Score'))
+
+                st.markdown("**Destination details**")
+                detail_cols = st.columns(2)
+                with detail_cols[0]:
+                    st.write("**Category** ·", row.get('Category', '—'))
+                    st.write("**Best season** ·", row.get('Best_Season', '—'))
+                    st.write("**Suitable for** ·", row.get('Suitable_For', '—'))
+                with detail_cols[1]:
+                    if 'Food_Cost_Per_Day_INR' in data_source.columns and pd.notna(row.get('Food_Cost_Per_Day_INR')):
+                        st.write("**Food cost per day** ·", f"₹{row.get('Food_Cost_Per_Day_INR'):,}")
+                    if 'Shopping_Score' in data_source.columns and pd.notna(row.get('Shopping_Score')):
+                        st.write("**Shopping score** ·", row.get('Shopping_Score'))
+                if pd.notna(row.get('Description')):
+                    st.write(row.get('Description'))
+
+                if st.button('Save to Favorites', key='search_save_favorite'):
+                    fav = st.session_state.get('favorites', [])
+                    if row['Destination_Name'] not in fav:
+                        fav.append(row['Destination_Name'])
+                        st.session_state['favorites'] = fav
+                        st.success('Saved to favorites')
+                    else:
+                        st.info('Already in favorites')
 
 # --- Analytics page ---
 elif page == "Analytics":
@@ -656,7 +794,7 @@ elif page == "Analytics":
     data_filtered = df.copy()
 
     metric_cols = st.columns(4)
-    metric_cols[0].metric("Destinations", f"{len(data_filtered):,}")
+    metric_cols[0].metric("Source records", f"{len(data_filtered):,}")
     if 'State' in data_filtered.columns:
         normalized_state_count = normalize_state_names(data_filtered['State']).nunique()
         metric_cols[1].metric("States & territories", f"{normalized_state_count:,}")
@@ -673,21 +811,21 @@ elif page == "Analytics":
             st.caption(f"Showing average ratings for {rated_state_count} states represented in the dataset.")
             fig_states = show_rating_across_states_plotly(data_filtered)
             fig_states.update_layout(
-                template="plotly_white",
+                template=plotly_template,
                 height=540,
                 margin=dict(l=10, r=10, t=25, b=10),
                 xaxis_title="Average destination rating",
                 yaxis_title="State"
             )
-            fig_states.update_xaxes(showgrid=True, gridcolor="#e9eef3")
+            fig_states.update_xaxes(showgrid=True, gridcolor=plotly_grid)
             st.plotly_chart(fig_states, width="stretch")
 
     first_col, second_col = st.columns(2)
     with first_col, st.container(border=True):
         st.subheader("Traveller suitability")
         fig_trav = suitable_for_analysis(data_filtered, '')
-        fig_trav.update_layout(template="plotly_white", height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
-        fig_trav.update_yaxes(title="Destination records", showgrid=True, gridcolor="#e9eef3")
+        fig_trav.update_layout(template=plotly_template, height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
+        fig_trav.update_yaxes(title="Destination records", showgrid=True, gridcolor=plotly_grid)
         st.plotly_chart(fig_trav, width="stretch")
 
     with second_col, st.container(border=True):
@@ -700,9 +838,9 @@ elif page == "Analytics":
                 labels={'Rating': 'Destination rating', 'count': 'Number of destinations'},
                 color_discrete_sequence=['#3b82a0']
             )
-            fig_rating.update_layout(template="plotly_white", height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
+            fig_rating.update_layout(template=plotly_template, height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
             fig_rating.update_traces(marker_line_color="#1f2937", marker_line_width=1)
-            fig_rating.update_yaxes(showgrid=True, gridcolor="#e9eef3")
+            fig_rating.update_yaxes(showgrid=True, gridcolor=plotly_grid)
             st.plotly_chart(fig_rating, width="stretch")
         else:
             st.info("Rating data is not available.")
@@ -719,9 +857,9 @@ elif page == "Analytics":
                 labels={'Budget_Per_Person_INR': 'Budget per person (INR)', 'Rating': 'Destination rating'},
                 color_discrete_sequence=['#3b82a0']
             )
-            fig_budget.update_layout(template="plotly_white", height=390, margin=dict(l=10, r=10, t=15, b=10))
-            fig_budget.update_xaxes(showgrid=True, gridcolor="#e9eef3")
-            fig_budget.update_yaxes(showgrid=True, gridcolor="#e9eef3")
+            fig_budget.update_layout(template=plotly_template, height=390, margin=dict(l=10, r=10, t=15, b=10))
+            fig_budget.update_xaxes(showgrid=True, gridcolor=plotly_grid)
+            fig_budget.update_yaxes(showgrid=True, gridcolor=plotly_grid)
             st.plotly_chart(fig_budget, width="stretch")
         else:
             st.info("Budget per person or rating data is not available.")
@@ -731,14 +869,14 @@ elif page == "Analytics":
         if 'Recommended_Months' in data_filtered.columns:
             fig_months, _ = show_recommended_months_plotly(data_filtered)
             fig_months.update_layout(
-                template="plotly_white",
+                template=plotly_template,
                 height=390,
                 title=None,
                 margin=dict(l=10, r=10, t=15, b=10),
                 xaxis_title="Month",
                 yaxis_title="Number of destination records"
             )
-            fig_months.update_yaxes(showgrid=True, gridcolor="#e9eef3")
+            fig_months.update_yaxes(showgrid=True, gridcolor=plotly_grid)
             st.plotly_chart(fig_months, width="stretch")
         else:
             st.info("Recommended-month data is not available.")
@@ -747,31 +885,55 @@ elif page == "Analytics":
 elif page == "Recommender":
     st.caption("PREFERENCE-BASED DISCOVERY")
     st.title("Find your next destination")
-    st.write("Set your travel preferences to see matching destinations, ranked by their recorded tourism rating.")
+    st.write("Set your travel preferences to find matching destinations with content, nearest-neighbour, and rating signals.")
 
     # Use main df (no session uploads)
     data_source = df
 
-    st.info("Choose Budget category, Destination category, Best season, and Travelling with in the sidebar to refine these results.")
+    st.info("Choose Budget category, Destination category, Best season, and Travelling with in the sidebar. Recommendations update automatically.")
 
-    result = data_source.copy()
-    if budget_choice != 'Any' and 'Budget_Category' in result.columns:
-        result = result[result['Budget_Category'] == budget_choice]
-    if category_choice != 'Any' and 'Category' in result.columns:
-        result = result[result['Category'] == category_choice]
-    if season_choice != 'Any' and 'Best_Season' in result.columns:
-        result = result[result['Best_Season'] == season_choice]
-    if traveller_choice != 'Any' and 'Suitable_For' in result.columns:
-        result = result[result['Suitable_For'].str.contains(traveller_choice, case=False, na=False)]
+    seed_options = ["No seed destination"] + sorted(
+        data_source["Destination_Name"].dropna().astype(str).str.strip().unique().tolist()
+    )
+    selected_seed = st.selectbox(
+        "Find destinations similar to (optional)",
+        seed_options,
+        help="When selected, the system excludes that destination and combines content similarity, KNN distance, cluster membership, and rating.",
+    )
+    recommendation_settings = {
+        "preferences": {
+            "budget": budget_choice,
+            "category": category_choice,
+            "season": season_choice,
+            "traveller": traveller_choice,
+        },
+        "seed_destination": None if selected_seed == "No seed destination" else selected_seed,
+    }
 
-    result = result.sort_values(by='Rating', ascending=False)
-    if 'Destination_Name' in result.columns:
-        result = result.drop_duplicates(subset='Destination_Name', keep='first')
-    result = result.head(20)
+    model_path = "Indian_Tourism_Dataset_1000.csv"
+    try:
+        recommender = load_recommender_model(model_path, os.path.getmtime(model_path))
+        result = recommender.recommend(
+            preferences=recommendation_settings["preferences"],
+            seed_destination=recommendation_settings["seed_destination"],
+            limit=20,
+        )
+    except (OSError, ValueError) as error:
+        st.error(f"Recommendation models could not be prepared: {error}")
+        result = pd.DataFrame()
 
     if not result.empty:
         st.subheader("Recommended destinations")
-        st.caption(f"{len(result)} unique destinations · ranked by tourism rating")
+        if recommendation_settings["seed_destination"] and len(result) < 20:
+            st.caption("Only the available unique matching destinations are shown; the selected seed is excluded.")
+        if recommender.content_matrix is None:
+            content_message = (
+                "No usable text features were found. "
+                "Content-based similarity is unavailable for this dataset."
+            )
+            if recommender.content_error:
+                content_message = f"{content_message} Details: {recommender.content_error}"
+            st.warning(content_message)
         # Option to add all displayed to favorites
         if st.button('Add all displayed to Favorites'):
             fav = st.session_state.get('favorites', [])
@@ -810,6 +972,9 @@ elif page == "Recommender":
                 details[2].write(r.get('Category', '—'))
                 details[3].write("**Best season**")
                 details[3].write(r.get('Best_Season', '—'))
+                score_col, group_col = st.columns(2)
+                score_col.caption(f"Hybrid relevance · {r['Hybrid_Score']:.2f}")
+                group_col.caption(f"Discovery group · {r['Discovery_Group']}")
                 if pd.notna(r.get('Description')):
                     st.write(r.get('Description'))
 
@@ -833,8 +998,7 @@ elif page == "Recommender":
                 st.error(f'Could not save favorites: {e}')
 
     else:
-        st.warning('No destinations match all of your selected sidebar preferences.')
-        st.info('Try changing or clearing one or more filters to see matching destinations.')
+        st.warning("No destinations found matching your preferences. Try adjusting your filters.")
 
 # --- Dataset page ---
 elif page == "Dataset":
@@ -857,19 +1021,64 @@ elif page == "Dataset":
 # --- Models page ---
 elif page == "Models":
     st.caption("RECOMMENDATION APPROACH")
-    st.title("How recommendations work")
-    st.write("The project contains two documented recommendation approaches. The live Streamlit page and notebook prototype are separate.")
+    st.title("Hybrid recommendation models")
+    st.write(
+        "Sidebar budget, category, season, and traveller filters are applied first. "
+        "The remaining unique destinations are ranked using normalized signals; the optional seed "
+        "destination enables the complete content, KNN, and cluster-aware ranking."
+    )
 
     model_cols = st.columns(2)
     with model_cols[0], st.container(border=True):
-        st.subheader("Live app · preference ranking")
-        st.write("The Streamlit recommender applies the selected budget, category, season, and traveller-type filters to the destination data.")
-        st.write("Matching destinations are sorted by the existing **Rating** column and the first 20 are displayed.")
-        st.caption("This is the recommender currently used by the app. It does not calculate similarity scores.")
+        st.subheader("Content-based filtering")
+        st.write(
+            "The notebook prototype's `CountVectorizer` and cosine-similarity approach is now "
+            "integrated into the live app. Destination descriptions, activities, category, "
+            "season, budget, and other available text attributes form the content vectors."
+        )
+        st.subheader("K-nearest neighbours")
+        st.write(
+            "Numerical travel attributes are imputed and standardized; suitable categorical "
+            "attributes are imputed and one-hot encoded. Euclidean nearest-neighbour distances "
+            "retrieve similar destinations while excluding the selected seed."
+        )
     with model_cols[1], st.container(border=True):
-        st.subheader("Notebook · content similarity")
-        st.write("The project notebook builds combined destination text features with `CountVectorizer`, then calculates cosine similarity to retrieve related destinations.")
-        st.caption("This notebook prototype is not selectable in the Streamlit app. The notebook does not report evaluation metrics.")
+        st.subheader("K-Means discovery groups")
+        st.write(
+            "K-Means groups destinations using the same preprocessed features. The app selects "
+            "a cluster count from 2–6 using the best valid silhouette score, then displays each "
+            "group's actual category and feature averages. Groups describe the dataset; they are "
+            "not a claim of improved prediction accuracy."
+        )
+        st.subheader("Hybrid ranking")
+        st.write(
+            "Component signals are bounded to 0–1 before weighted combination. With a seed, "
+            "the ranking uses content similarity (0.30), KNN proximity (0.30), rating (0.25), "
+            "and same-cluster membership (0.15). Without a seed, it uses content preference "
+            "similarity (0.55) and rating (0.45); if no content query is available, rating is "
+            "used alone. Existing sidebar filters remain hard constraints."
+        )
+
+    try:
+        model_path = "Indian_Tourism_Dataset_1000.csv"
+        recommender = load_recommender_model(model_path, os.path.getmtime(model_path))
+        st.subheader("Fitted model summary")
+        st.caption(
+            f"{len(recommender.destinations)} unique destination names from "
+            f"{len(df):,} source records · {recommender.cluster_count} discovery groups · "
+            f"silhouette score: "
+            f"{'not available' if recommender.silhouette is None else f'{recommender.silhouette:.3f}'}"
+        )
+        st.dataframe(recommender.cluster_profiles(), width="stretch", hide_index=True)
+        if recommender.content_error:
+            st.warning(f"Content-based model initialization issue: {recommender.content_error}")
+        if len(recommender.destinations) < len(df):
+            st.info(
+                "The source CSV contains repeated destination names. Models and recommendations "
+                "use one highest-rated available record per name to avoid duplicate destinations."
+            )
+    except (OSError, ValueError) as error:
+        st.error(f"Recommendation models could not be prepared: {error}")
 
 # --- About page ---
 elif page == "About":
