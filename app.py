@@ -831,17 +831,24 @@ elif page == "Analytics":
     with second_col, st.container(border=True):
         st.subheader("Destination rating distribution")
         if 'Rating' in data_filtered.columns:
-            fig_rating = px.histogram(
-                data_filtered,
-                x='Rating',
-                nbins=16,
-                labels={'Rating': 'Destination rating', 'count': 'Number of destinations'},
-                color_discrete_sequence=['#3b82a0']
-            )
-            fig_rating.update_layout(template=plotly_template, height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
-            fig_rating.update_traces(marker_line_color="#1f2937", marker_line_width=1)
-            fig_rating.update_yaxes(showgrid=True, gridcolor=plotly_grid)
-            st.plotly_chart(fig_rating, width="stretch")
+            rating_values = pd.to_numeric(data_filtered['Rating'], errors='coerce')
+            valid_rating_data = data_filtered.loc[rating_values.between(1, 5)].copy()
+            valid_rating_data['Rating'] = rating_values.loc[valid_rating_data.index]
+            if not valid_rating_data.empty:
+                fig_rating = px.histogram(
+                    valid_rating_data,
+                    x='Rating',
+                    nbins=16,
+                    labels={'Rating': 'Destination rating', 'count': 'Number of destinations'},
+                    color_discrete_sequence=['#3b82a0']
+                )
+                fig_rating.update_layout(template=plotly_template, height=360, title=None, margin=dict(l=10, r=10, t=15, b=10))
+                fig_rating.update_traces(marker_line_color="#1f2937", marker_line_width=1)
+                fig_rating.update_xaxes(range=[1, 5], dtick=1)
+                fig_rating.update_yaxes(showgrid=True, gridcolor=plotly_grid)
+                st.plotly_chart(fig_rating, width="stretch")
+            else:
+                st.info("No ratings between 1 and 5 are available.")
         else:
             st.info("Rating data is not available.")
 
