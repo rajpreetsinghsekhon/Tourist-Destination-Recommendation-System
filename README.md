@@ -1,14 +1,14 @@
-
-# Indian Tourism Explorer
 ## Tourist Destination Recommendation System
 
 ## Project Description
 
-Indian Tourism Explorer is a data science project developed to help users discover suitable tourist destinations across India based on their travel preferences.
+Indian Tourism Explorer is a data science and machine learning project developed to help users discover suitable tourist destinations across India based on their travel preferences.
 
-The application analyzes tourism-related attributes such as budget, destination category, best travel season, traveller type, destination ratings, and other destination characteristics to recommend suitable tourist destinations.
+The application analyzes tourism-related attributes such as budget, destination category, best travel season, traveller type, destination ratings, and other destination characteristics to generate personalized tourist destination recommendations.
 
-Built using Python and Streamlit, the application provides an interactive dashboard where users can search for destinations, explore tourism data, view analytics, save favourite destinations, and receive personalized recommendations through a user-friendly interface.
+Built using Python and Streamlit, the application provides an interactive dashboard where users can search for destinations, explore tourism data, view analytics, save favourite destinations, and receive personalized recommendations through a hybrid recommendation system.
+
+The recommendation system combines Content-Based Filtering, K-Nearest Neighbors (KNN), and K-Means Clustering with destination ratings to identify relevant destinations and rank recommendations according to user preferences.
 
 The application also integrates Google Maps links to help users view the geographical locations of recommended destinations.
 
@@ -20,9 +20,11 @@ Planning a trip often requires searching multiple websites to compare destinatio
 
 The objective of this project is to simplify travel planning by:
 
-- Recommending tourist destinations based on user preferences.
+- Recommending tourist destinations based on user preferences using machine learning techniques.
 - Displaying detailed information about tourist destinations.
-- Helping users make informed travel decisions using data analytics.
+- Helping users make informed travel decisions using data analytics and recommendation techniques.
+- Identifying similar destinations using Content-Based Filtering and KNN.
+- Grouping destinations according to their characteristics using K-Means Clustering.
 - Providing geographical location links through Google Maps.
 - Offering an interactive and user-friendly web application.
 
@@ -37,7 +39,7 @@ The application provides a dashboard with a sidebar titled **Indian Tourism Expl
 The sidebar contains the following navigation sections:
 
 - **Home:** Introduction and overview of the application.
-- **Recommender:** Generate personalized tourist destination recommendations.
+- **Recommender:** Generate personalized tourist destination recommendations using the hybrid recommendation system.
 - **Analytics:** Explore tourism data through interactive visualizations.
 - **Dataset:** Browse the original tourism dataset.
 - **Models:** Explore information about the recommendation models and their methodology.
@@ -56,7 +58,7 @@ The filters include:
 - **Best Travel Season:** Choose destinations suitable for the preferred travel season.
 - **Traveller Type:** Find destinations based on traveller suitability, such as family or adventure travel, where supported by the dataset.
 
-These filters help users narrow down available destinations and discover options that match their travel preferences.
+The selected preferences are passed to the recommendation system to identify and rank relevant destinations. The results on the Recommender page update according to the selected options.
 
 ### 3. Destination Search
 
@@ -66,7 +68,7 @@ These filters help users narrow down available destinations and discover options
 
 ### 4. Personalized Recommendations
 
-The recommendation system suggests tourist destinations based on the user's selected preferences.
+The recommendation system suggests tourist destinations based on the user's selected preferences and the available destination data.
 
 The recommendation parameters include:
 
@@ -75,6 +77,7 @@ The recommendation parameters include:
 - Best Travel Season
 - Traveller Type
 
+<<<<<<< HEAD
 The live recommender retains these filters as hard constraints and adds four complementary signals:
 
 1. **Content-based filtering:** `CountVectorizer` represents available descriptive destination fields and cosine similarity compares a selected destination or preference query.
@@ -85,6 +88,11 @@ The live recommender retains these filters as hard constraints and adds four com
 The notebook's original `CountVectorizer` and cosine-similarity prototype is preserved and its approach is now integrated into the live application. Dataset cleaning, preprocessing, model fitting, retrieval, clustering, and ranking are implemented in `preprocessing.py` and `recommender.py`. The fitted app model is cached between Streamlit interactions.
 
 **Dataset limitation:** the checked-in CSV has 1,000 source rows but only 8 distinct `Destination_Name` values. Rows repeat those names with differing attributes. Models use one highest-rated available row per destination name and recommendations remove duplicate names; the system does not fabricate additional destinations.
+=======
+The system uses a hybrid recommendation approach that combines content similarity, KNN-based proximity, cluster affinity when a seed destination is selected, and normalized destination ratings to rank relevant recommendations.
+
+Content-Based Filtering uses `CountVectorizer` to convert destination-related text into numerical features and cosine similarity to measure content similarity. KNN identifies destinations that are close to one another in the selected feature space, while K-Means Clustering groups destinations according to their characteristics. These signals are combined with destination ratings to produce the final recommendation ranking.
+>>>>>>> bdebc2162c130eee4d5bd3b6fbe23af249a0fa6f
 
 ### 5. Google Maps Integration
 
@@ -168,7 +176,7 @@ The checked-in tourism CSV contains **1,000 source records** across **8 distinct
 - Longitude
 - Description
 
-The dataset is cleaned, preprocessed, and explored through data analysis and feature engineering as part of the project workflow.
+The dataset is cleaned, preprocessed, and explored through data analysis and feature engineering. Relevant numerical and categorical attributes are prepared for use by the recommendation models.
 
 ---
 
@@ -185,6 +193,15 @@ The dataset is cleaned, preprocessed, and explored through data analysis and fea
 - Matplotlib
 - Scikit-learn
 - Streamlit
+
+### Machine Learning Techniques
+
+- Content-Based Filtering
+- CountVectorizer
+- Cosine Similarity
+- K-Nearest Neighbors (KNN)
+- K-Means Clustering
+- Hybrid Recommendation Scoring
 
 ### Development Tools
 
@@ -218,13 +235,26 @@ Exploratory Data Analysis (EDA)
 Feature Engineering
         |
         v
-Data Visualization
+Content Feature Extraction and Numerical Feature Preparation
         |
         v
+<<<<<<< HEAD
 Hybrid Content, KNN, and K-Means Recommendation System
         |
         v
 Preference Filtering and Calibrated Hybrid Ranking
+=======
+Content-Based Similarity, KNN and K-Means Processing
+        |
+        v
+User Preference Selection
+        |
+        v
+Preference-Based Destination Matching
+        |
+        v
+Hybrid Recommendation Scoring and Ranking
+>>>>>>> bdebc2162c130eee4d5bd3b6fbe23af249a0fa6f
         |
         v
 Google Maps Location Links
@@ -240,7 +270,11 @@ Personalized Tourist Destination Discovery
 
 ## Recommendation System
 
+<<<<<<< HEAD
 The project implements a preference-filtered hybrid recommendation system. A user can optionally select a seed destination on the Recommender page to retrieve similar destinations; the seed itself is excluded.
+=======
+The project implements a hybrid recommendation system that suggests and ranks destinations according to user selections and destination characteristics.
+>>>>>>> bdebc2162c130eee4d5bd3b6fbe23af249a0fa6f
 
 ### Recommendation Process
 
@@ -248,11 +282,23 @@ The project implements a preference-filtered hybrid recommendation system. A use
 2. Data Cleaning and Preprocessing
 3. Feature Engineering
 4. Exploratory Data Analysis
+<<<<<<< HEAD
 5. User Preference Selection
 6. Filtering destinations by selected preferences
 7. Retrieve content similarities, KNN neighbours, and K-Means groups
 8. Normalize available signals and rank unique matching destinations
 9. Display destination details and Google Maps links
+=======
+5. Content Feature Extraction using CountVectorizer
+6. Content Similarity Calculation using Cosine Similarity
+7. Numerical Feature Preparation for KNN
+8. Destination Grouping using K-Means Clustering
+9. User Preference Selection
+10. Matching Destinations with Selected Preferences
+11. Hybrid Recommendation Scoring using Content Similarity, KNN Proximity, Cluster Affinity (when a seed destination is selected), and Normalized Rating
+12. Ranking and Displaying Recommended Destinations
+13. Providing Google Maps Links for Destination Locations
+>>>>>>> bdebc2162c130eee4d5bd3b6fbe23af249a0fa6f
 
 ### Recommendation Parameters
 
@@ -262,7 +308,11 @@ The recommendation process considers:
 - Destination Category
 - Best Travel Season
 - Traveller Type
+- Destination Content and Features
+- Destination Rating
+- Similarity and Cluster Information
 
+<<<<<<< HEAD
 The recommender returns no more unique destinations than are present in the filtered dataset. Missing features are imputed during model preparation, and model errors are shown in the app rather than hidden.
 
 ### Tests
@@ -274,6 +324,9 @@ python -m unittest discover -s tests -v
 ```
 
 The tests cover fitted KNN/K-Means/content models, seed exclusion, duplicate removal, hybrid score bounds and ordering, budget/season/traveller filters, empty results, destination lookup, missing values, and invalid datasets.
+=======
+The hybrid recommendation system combines the available recommendation signals to rank destinations relevant to the selected preferences. KNN helps identify nearby destinations in feature space, while K-Means provides cluster information that can contribute to recommendation ranking when a seed destination is selected.
+>>>>>>> bdebc2162c130eee4d5bd3b6fbe23af249a0fa6f
 
 ---
 
@@ -415,7 +468,7 @@ Future enhancements for this project include:
 
 Explore the deployed application:
 
-[Indian Tourism Explorer – Live Demo](https://tourist-destination-recommendation-system.streamlit.app/)
+https://tourist-destination-recommendation-system.streamlit.app/
 
 ## GitHub Repository
 
@@ -440,3 +493,4 @@ LinkedIn: [Rajpreet Singh](https://www.linkedin.com/in/rajpreet-singh-37b216301/
 ## License
 
 This project is developed for educational and learning purposes.
+"""
