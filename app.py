@@ -81,6 +81,18 @@ def normalize_state_names(states):
     return states.astype('string').str.strip().str.title()
 
 
+def format_inr_amount(value):
+    amount = str(int(round(value)))
+    if len(amount) <= 3:
+        return f'₹{amount}'
+    groups = []
+    prefix = amount[:-3]
+    while prefix:
+        groups.insert(0, prefix[-2:])
+        prefix = prefix[:-2]
+    return f"₹{','.join(groups + [amount[-3:]])}"
+
+
 # --- Visualization helpers (Plotly) ---
 import plotly.express as px
 import plotly.graph_objects as go
@@ -855,19 +867,85 @@ elif page == "Analytics":
     first_col, second_col = st.columns(2)
     with first_col, st.container(border=True):
         st.subheader("Budget per person and rating")
-        if 'Budget_Per_Person_INR' in data_filtered.columns and 'Rating' in data_filtered.columns:
-            fig_budget = px.scatter(
-                data_filtered,
-                x='Budget_Per_Person_INR',
-                y='Rating',
-                hover_name='Destination_Name',
-                labels={'Budget_Per_Person_INR': 'Budget per person (INR)', 'Rating': 'Destination rating'},
-                color_discrete_sequence=['#3b82a0']
+        scatter_data = load_dataset_records()
+        budget_column = 'Budget_Per_Person_INR'
+        rating_column = 'Rating'
+        if budget_column in scatter_data.columns and rating_column in scatter_data.columns:
+            budget_values = pd.to_numeric(scatter_data[budget_column], errors='coerce')
+            rating_values = pd.to_numeric(scatter_data[rating_column], errors='coerce')
+            valid_rows = (
+                np.isfinite(budget_values)
+                & budget_values.ge(0)
+                & rating_values.between(1, 5)
             )
-            fig_budget.update_layout(template=plotly_template, height=390, margin=dict(l=10, r=10, t=15, b=10))
-            fig_budget.update_xaxes(showgrid=True, gridcolor=plotly_grid)
-            fig_budget.update_yaxes(showgrid=True, gridcolor=plotly_grid)
-            st.plotly_chart(fig_budget, width="stretch")
+            plot_data = scatter_data.loc[valid_rows].copy()
+            plot_data[budget_column] = budget_values.loc[valid_rows]
+            plot_data[rating_column] = rating_values.loc[valid_rows]
+
+            if not plot_data.empty:
+                plot_data['Budget_Display_INR'] = plot_data[budget_column].map(format_inr_amount)
+                hover_fields = ['Budget_Display_INR', rating_column]
+                if 'State' in plot_data.columns:
+                    hover_fields.append('State')
+                if 'Category' in plot_data.columns:
+                    hover_fields.append('Category')
+
+                fig_budget = px.scatter(
+                    plot_data,
+                    x=budget_column,
+                    y=rating_column,
+                    hover_name='Destination_Name' if 'Destination_Name' in plot_data.columns else None,
+                    custom_data=hover_fields,
+                    labels={
+                        budget_column: 'Budget per person (INR)',
+                        rating_column: 'Destination rating',
+                    },
+                    color_discrete_sequence=['#3b82a0'],
+                )
+                hover_lines = [
+                    '<b>%{hovertext}</b>',
+                    'Budget per person: %{customdata[0]}',
+                    'Rating: %{customdata[1]:.1f}',
+                ]
+                for index, field in enumerate(hover_fields[2:], start=2):
+                    hover_lines.append(f'{field}: %{{customdata[{index}]}}')
+                fig_budget.update_traces(
+                    marker=dict(size=8, opacity=0.58, line=dict(width=0.5, color='#ffffff')),
+                    hovertemplate='<br>'.join(hover_lines) + '<extra></extra>',
+                )
+
+                budget_min = plot_data[budget_column].min()
+                budget_max = plot_data[budget_column].max()
+                use_log_scale = budget_min > 0 and budget_max / budget_min >= 100
+                budget_ticks = np.sort(plot_data[budget_column].unique())
+                fig_budget.update_layout(
+                    template=plotly_template,
+                    title='Budget per person vs. destination rating',
+                    height=390,
+                    margin=dict(l=10, r=10, t=45, b=10),
+                )
+                fig_budget.update_xaxes(
+                    type='log' if use_log_scale else 'linear',
+                    title='Budget per person (INR)',
+                    showgrid=True,
+                    gridcolor=plotly_grid,
+                )
+                if len(budget_ticks) <= 10:
+                    fig_budget.update_xaxes(
+                        tickmode='array',
+                        tickvals=budget_ticks,
+                        ticktext=[format_inr_amount(value) for value in budget_ticks],
+                    )
+                else:
+                    fig_budget.update_xaxes(tickprefix='₹', tickformat=',.0f')
+                fig_budget.update_yaxes(
+                    title='Destination rating',
+                    showgrid=True,
+                    gridcolor=plotly_grid,
+                )
+                st.plotly_chart(fig_budget, width="stretch")
+            else:
+                st.info("No records with valid budget and rating values are available.")
         else:
             st.info("Budget per person or rating data is not available.")
 
